@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102a43"><title>RESOLVE JÁ — Serviços locais</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#102a43;--blue:#1769aa;--pale:#eaf4fb;--ink:#172b3a;--muted:#607487;--line:#dce5ec;--bg:#f5f8fb;--green:#16845b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--navy);color:white;padding:16px max(18px,calc((100% - 1050px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{font-size:22px;font-weight:900}.logo span{color:#75c5ff}nav{display:flex;gap:7px;flex-wrap:wrap}nav button{background:transparent;border:1px solid #557086;color:white;padding:8px 11px;border-radius:9px;cursor:pointer}nav button.active,nav button:hover{background:#fff;color:var(--navy)}
+main{max-width:1050px;margin:auto;padding:24px 16px 55px}.hero{background:linear-gradient(120deg,#102a43,#1769aa);color:white;border-radius:20px;padding:32px 25px;margin-bottom:22px}.hero h1{font-size:clamp(30px,5vw,44px);line-height:1.08;margin:0 0 10px}.hero p{color:#e4f2fc;max-width:650px}.section{display:none}.section.active{display:block}.title{font-size:25px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 18px}.btn{border:0;border-radius:10px;padding:11px 16px;background:var(--blue);color:white;font-weight:750;cursor:pointer}.btn.light{background:white;color:var(--navy)}.btn.danger{background:#a83232}.btn:disabled{opacity:.55;cursor:not-allowed}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:19px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:5px}.full{grid-column:1/-1}label{font-weight:650;font-size:14px}input,select,textarea{width:100%;border:1px solid #cbd7e0;border-radius:9px;padding:11px;font:inherit;background:white;color:var(--ink)}textarea{min-height:90px;resize:vertical}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.service{border:1px solid var(--line);background:#fff;border-radius:14px;padding:16px;text-align:left;cursor:pointer}.service:hover{border-color:var(--blue)}.service strong{display:block}.emoji{font-size:27px}.notice{background:var(--pale);padding:12px 14px;border-radius:11px;color:#244b68;margin:12px 0;font-size:14px}.msg{padding:12px;border-radius:10px;margin:12px 0;background:#e8f6ef;color:#145c40}.err{background:#fff0f0;color:#8b2424}.item{padding:13px;border:1px solid var(--line);border-radius:12px;margin:9px 0;background:white}.item p{margin:4px 0;color:var(--muted);font-size:14px}.tag{display:inline-block;background:var(--pale);color:#17547f;padding:3px 8px;border-radius:20px;font-size:12px;font-weight:700}.muted{color:var(--muted);font-size:13px}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}footer{text-align:center;color:var(--muted);font-size:13px;padding:24px}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.hero{padding:25px 19px}}
+</style></head>
+<body>
+<header><div class="logo">RESOLVE <span>JÁ</span></div><nav>
+<button class="active" data-tab="home">Início</button><button data-tab="client">Pedir serviço</button><button data-tab="pro">Sou profissional</button><button data-tab="account">A minha conta</button><button data-tab="admin">Gestão</button>
+</nav></header>
+<main>
+<section id="home" class="section active">
+<div class="hero"><h1>Precisas de ajuda?<br>Há profissionais perto de ti.</h1><p>Encontra ajuda para pinturas, limpezas, reparações e outros serviços na Margem Sul.</p><button class="btn light" onclick="show('client')">Pedir um serviço gratuitamente</button></div>
+<h2 class="title">O que precisas resolver?</h2><p class="sub">Escolhe uma categoria para iniciar o pedido.</p><div id="categories" class="cards"></div>
+<div class="notice">O pedido é gratuito e não obriga à contratação. O RESOLVE JÁ liga clientes a profissionais independentes.</div>
+</section>
+<section id="client" class="section">
+<h2 class="title">Pedir um serviço</h2><p class="sub">Inicia sessão ou cria uma conta para enviar o pedido.</p>
+<div id="clientAuth" class="panel"></div>
+<form id="requestForm" class="panel grid" hidden>
+<div class="field"><label>Categoria</label><select id="category" required></select></div>
+<div class="field"><label>Localidade</label><select id="area" required><option value="">Seleciona...</option><option>Almada</option><option>Seixal</option><option>Corroios</option><option>Costa da Caparica</option><option>Outra zona próxima</option></select></div>
+<div class="field"><label>Quando precisas?</label><select id="when"><option>O mais breve possível</option><option>Esta semana</option><option>Sem urgência</option></select></div>
+<div class="field"><label>Orçamento estimado (opcional)</label><input id="budget" type="number" min="0" step="1" placeholder="€"></div>
+<div class="field full"><label>Descreve o trabalho</label><textarea id="details" required minlength="10" placeholder="Explica o que precisas, dimensões, urgência..."></textarea></div>
+<div class="field full"><button class="btn">Enviar pedido</button><div class="muted">Os teus dados de contacto não são publicados. Serão usados para gerir o pedido.</div></div>
+</form><div id="requestMsg"></div>
+</section>
+<section id="pro" class="section">
+<h2 class="title">Registo de profissional</h2><p class="sub">Apresenta os teus serviços para receber oportunidades na tua zona.</p><div id="proAuth" class="panel"></div>
+<form id="proForm" class="panel grid" hidden>
+<div class="field"><label>Nome / nome comercial</label><input id="pname" required></div>
+<div class="field"><label>Telemóvel / WhatsApp</label><input id="pphone" required inputmode="tel"></div>
+<div class="field"><label>Especialidade</label><select id="pskill" required></select></div>
+<div class="field"><label>Zona principal</label><select id="parea" required><option value="">Seleciona...</option><option>Almada</option><option>Seixal</option><option>Corroios</option><option>Costa da Caparica</option><option>Margem Sul (várias zonas)</option></select></div>
+<div class="field full"><label>Experiência e serviços oferecidos</label><textarea id="pdesc" placeholder="Descreve experiência, disponibilidade e serviços."></textarea></div>
+<div class="field full"><label><input id="pconsent" type="checkbox" required style="width:auto"> Aceito ser contactado para gestão de oportunidades e li a informação de privacidade.</label></div>
+<div class="field full"><button class="btn">Enviar perfil para validação</button><span class="muted">O perfil fica pendente de validação antes de ser recomendado a clientes.</span></div>
+</form><div id="proMsg"></div>
+</section>
+<section id="account" class="section"><h2 class="title">A minha conta</h2><div class="panel" id="accountPanel"></div><div class="panel"><h3>Os meus pedidos</h3><div id="myRequests"></div></div></section>
+<section id="admin" class="section"><h2 class="title">Painel de gestão</h2><p class="sub">Área privada para a equipa RESOLVE JÁ.</p><div class="panel" id="adminPanel"></div><div id="adminData"></div></section>
+</main><footer>RESOLVE JÁ · Almada · Seixal · Corroios · Costa da Caparica</footer>
+<script>
+const SUPABASE_URL="https://jyjutylfisonpxvtsnzl.supabase.co";
+const SUPABASE_ANON_KEY="COLOCA_AQUI_A_ANON_PUBLIC_KEY";
+const CATS=[["Pintura","🎨"],["Limpezas","🧽"],["Pequenas reparações","🛠️"],["Montagem de móveis","🪑"],["Canalização","🚰"],["Eletricidade","💡"],["Jardinagem","🌿"],["Mudanças e transporte","🚚"],["Outro serviço","✨"]];
+let sb=null,user=null,profile=null;
+const $=id=>document.getElementById(id);
+function show(id){document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===id));if(id==="account")renderAccount();if(id==="admin")renderAdmin();window.scrollTo({top:0,behavior:"smooth"})}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.tab));
+function fill(id){$(id).innerHTML='<option value="">Seleciona...</option>'+CATS.map(c=>`<option>${c[0]}</option>`).join("")}
+fill("category");fill("pskill");
+$("categories").innerHTML=CATS.map(c=>`<button class="service" data-cat="${c[0]}"><span class="emoji">${c[1]}</span><strong>${c[0]}</strong><span class="muted">Pedir orçamento</span></button>`).join("");
+document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{$("category").value=b.dataset.cat;show("client")});
+function ready(){return sb!==null}
+function message(id,text,error=false){$(id).innerHTML=`<div class="msg ${error?'err':''}">${text}</div>`}
+function authBox(target){if(!ready()){$(target).innerHTML='<div class="notice">A ligação à base de dados ainda não foi configurada. Segue o guia de instalação incluído no projeto.</div>';return}
+if(user){$(target).innerHTML=`<p>Sessão iniciada como <b>${user.email}</b>.</p><button class="btn" onclick="signOut()">Terminar sessão</button>`;return}
+$(target).innerHTML=`<div class="grid"><div class="field"><label>Email</label><input id="${target}Email" type="email" placeholder="email@exemplo.pt"></div><div class="field"><label>Palavra-passe</label><input id="${target}Pass" type="password" minlength="8" placeholder="Mínimo 8 caracteres"></div></div><p><button class="btn" onclick="signIn('${target}')">Entrar</button> <button class="btn" style="background:#526b7e" onclick="signUp('${target}')">Criar conta</button></p><span class="muted">Ao criar conta, confirma o email se receberes uma mensagem de verificação.</span>`}
+async function signUp(t){try{let email=$(`${t}Email`).value.trim(),password=$(`${t}Pass`).value;if(!email||password.length<8)throw Error("Introduz um email válido e uma palavra-passe com pelo menos 8 caracteres.");let {error}=await sb.auth.signUp({email,password});if(error)throw error;message(t,"Conta criada. Verifica o teu email para confirmar o registo.");}catch(e){message(t,esc(e.message),true)}}
+async function signIn(t){try{let {data,error}=await sb.auth.signInWithPassword({email:$(`${t}Email`).value.trim(),password:$(`${t}Pass`).value});if(error)throw error;user=data.user;await refresh();}catch(e){message(t,esc(e.message),true)}}
+async function signOut(){await sb.auth.signOut();user=null;profile=null;await refresh()}
+async function refresh(){if(ready()){let {data}=await sb.auth.getUser();user=data.user||null;if(user){let {data:p}=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();profile=p||null}}authBox("clientAuth");authBox("proAuth");$("requestForm").hidden=!user;$("proForm").hidden=!user;renderAccount()}
+$("requestForm").onsubmit=async e=>{e.preventDefault();if(!user)return;try{let {error}=await sb.from("service_requests").insert({client_id:user.id,category:$("category").value,area:$("area").value,requested_when:$("when").value,budget_eur:$("budget").value?Number($("budget").value):null,details:$("details").value.trim()});if(error)throw error;e.target.reset();message("requestMsg","Pedido enviado com sucesso! A equipa poderá analisá-lo e contactar-te.");}catch(err){message("requestMsg",esc(err.message),true)}};
+$("proForm").onsubmit=async e=>{e.preventDefault();if(!user)return;try{let payload={user_id:user.id,business_name:$("pname").value.trim(),phone:$("pphone").value.trim(),specialty:$("pskill").value,area:$("parea").value,description:$("pdesc").value.trim(),status:"pending"};let {error}=await sb.from("professional_profiles").upsert(payload,{onConflict:"user_id"});if(error)throw error;e.target.reset();message("proMsg","Perfil enviado para validação. Obrigado pelo teu interesse!");}catch(err){message("proMsg",esc(err.message),true)}};
+async function renderAccount(){if(!ready()||!user){$("accountPanel").innerHTML="Inicia sessão para consultar a tua conta."; $("myRequests").innerHTML="";return}
+$("accountPanel").innerHTML=`<b>${esc(user.email)}</b><p class="muted">Conta ativa</p><button class="btn" onclick="signOut()">Terminar sessão</button>`;
+let {data,error}=await sb.from("service_requests").select("id,category,area,status,created_at").eq("client_id",user.id).order("created_at",{ascending:false});$("myRequests").innerHTML=error?esc(error.message):(data?.length?data.map(r=>`<div class="item"><b>${esc(r.category)} · ${esc(r.area)}</b><p><span class="tag">${esc(r.status)}</span> · ${new Date(r.created_at).toLocaleDateString("pt-PT")}</p></div>`).join(""):"Ainda não enviaste pedidos.")}
+async function renderAdmin(){if(!ready()||!user){$("adminPanel").innerHTML="Inicia sessão para verificar o acesso.";return}
+let {data:admins,error}=await sb.from("app_admins").select("user_id").eq("user_id",user.id).maybeSingle();if(error||!admins){$("adminPanel").innerHTML="Esta conta não tem permissões de administração.";return}
+$("adminPanel").innerHTML=`<b>Administração autorizada</b> · ${esc(user.email)}`;
+let [{data:rs,error:re},{data:ps,error:pe},{data:jobs,error:je}]=await Promise.all([sb.from("service_requests").select("*").order("created_at",{ascending:false}),sb.from("professional_profiles").select("*").order("created_at",{ascending:false}),sb.from("service_jobs").select("*").order("created_at",{ascending:false})]);
+if(re||pe||je){$("adminData").innerHTML='<div class="msg err">Não foi possível carregar todos os dados. Confirma as políticas e permissões SQL.</div>';return}
+let html='<div class="panel"><h3>Pedidos</h3>';html+=(rs||[]).map(r=>`<div class="item"><b>${esc(r.category)} · ${esc(r.area)}</b><p>${esc(r.details)} · Estado: ${esc(r.status)}</p><button class="btn" onclick="updateRequest('${r.id}','contacting')">Marcar em contacto</button> <button class="btn" onclick="updateRequest('${r.id}','closed')">Fechar</button></div>`).join("")||"Sem pedidos";html+='</div><div class="panel"><h3>Profissionais</h3>';
+html+=(ps||[]).map(p=>`<div class="item"><b>${esc(p.business_name)} · ${esc(p.specialty)}</b><p>${esc(p.area)} · ${esc(p.phone)} · ${esc(p.description)}</p><span class="tag">${esc(p.status)}</span> <button class="btn" onclick="approvePro('${p.id}')">Validar</button></div>`).join("")||"Sem profissionais";html+='</div><div class="panel"><h3>Registar serviço concluído e comissão</h3><p class="muted">A comissão é 10% do valor final. Regista apenas serviços confirmados por ambas as partes.</p><form id="jobForm" class="grid"><div class="field"><label>ID do pedido</label><select id="jobRequest" required>'+ (rs||[]).map(r=>`<option value="${r.id}">${esc(r.category)} — ${esc(r.area)} (${r.id.slice(0,8)})</option>`).join("")+'</select></div><div class="field"><label>ID do profissional</label><select id="jobPro" required>'+ (ps||[]).filter(p=>p.status==="approved").map(p=>`<option value="${p.user_id}">${esc(p.business_name)}</option>`).join("")+'</select></div><div class="field"><label>Valor final (€)</label><input id="jobAmount" type="number" min="0.01" step=".01" required></div><div class="field"><label>Estado</label><select id="jobStatus"><option value="completed">Concluído e confirmado</option><option value="disputed">Em disputa</option></select></div><div class="field full"><button class="btn">Guardar serviço e comissão</button></div></form></div><div class="panel"><h3>Comissões registadas</h3>';
+html+=(jobs||[]).map(j=>`<div class="item"><b>Serviço ${j.id.slice(0,8)} · ${Number(j.final_amount_eur).toFixed(2)} €</b><p>Comissão 10%: <b>${Number(j.commission_eur).toFixed(2)} €</b> · ${esc(j.status)}</p></div>`).join("")||"Ainda não há serviços registados";html+='</div>';$("adminData").innerHTML=html;
+$("jobForm")?.addEventListener("submit",async e=>{e.preventDefault();try{let amount=Number($("jobAmount").value);let req=rs.find(x=>x.id===$("jobRequest").value);let {error}=await sb.from("service_jobs").insert({request_id:req.id,client_id:req.client_id,professional_id:$("jobPro").value,final_amount_eur:amount,commission_eur:Math.round(amount*10)/100,status:$("jobStatus").value});if(error)throw error;renderAdmin()}catch(err){alert(err.message)}})}
+async function updateRequest(id,status){let {error}=await sb.from("service_requests").update({status}).eq("id",id);if(error)alert(error.message);else renderAdmin()}
+async function approvePro(id){let {error}=await sb.from("professional_profiles").update({status:"approved"}).eq("id",id);if(error)alert(error.message);else renderAdmin()}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+if(SUPABASE_URL.startsWith("https://")&&SUPABASE_ANON_KEY.length>20){sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);sb.auth.onAuthStateChange(()=>setTimeout(refresh,0));refresh()}else{authBox("clientAuth");authBox("proAuth");$("accountPanel").innerHTML="A base de dados ainda não foi configurada.";$("adminPanel").innerHTML="A base de dados ainda não foi configurada."}
+</script></body></html>
