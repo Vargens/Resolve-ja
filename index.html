@@ -66,6 +66,36 @@ document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{$("category").
 function ready(){return sb!==null}
 function message(id,text,error=false){$(id).innerHTML=`<div class="msg ${error?'err':''}">${text}</div>`}
 
+
+async function expressInterest(requestId){
+  if(!user){
+    alert("Inicia sessão para manifestar interesse.");
+    return;
+  }
+
+  const {error}=await sb
+    .from("professional_interests")
+    .upsert(
+      {
+        request_id:requestId,
+        professional_id:user.id,
+        status:"pending"
+      },
+      {
+        onConflict:"request_id,professional_id",
+        ignoreDuplicates:true
+      }
+    );
+
+  if(error){
+    alert("Não foi possível registar o teu interesse. Tenta novamente.");
+    console.error(error);
+    return;
+  }
+
+  alert("O teu interesse foi registado com sucesso!");
+}
+
 async function renderProfessional(){
   const form=$("proForm");
   const msg=$("proMsg");
@@ -78,7 +108,7 @@ async function renderProfessional(){
 
   const {data,error}=await sb
     .from("professional_profiles")
-    .select("business_name,status")
+    .select("business_name,status,specialty,area")
     .eq("user_id",user.id)
     .maybeSingle();
 
@@ -107,7 +137,40 @@ async function renderProfessional(){
     "proMsg",
     "Perfil: "+esc(data.business_name)+" · Estado: "+esc(estados[data.status]||data.status)
   );
+
+  if(data.status!=="approved") return;
+
+  const {data:opportunities,error:opError}=await sb
+    .rpc("get_professional_opportunities");
+
+  if(opError){
+    msg.innerHTML+="<p>Não foi possível carregar as oportunidades.</p>";
+    return;
+  }
+
+  msg.innerHTML+="<h3>Oportunidades de trabalho</h3>";
+
+  if(!opportunities||opportunities.length===0){
+    msg.innerHTML+="<p>Ainda não existem oportunidades para a tua especialidade e zona.</p>";
+    return;
+  }
+
+  opportunities.forEach(item=>{
+    msg.innerHTML+=`
+      <div class="card">
+        <h4>${esc(item.category)}</h4>
+        <p><strong>Zona:</strong> ${esc(item.area)}</p>
+        <p><strong>Quando:</strong> ${esc(item.requested_when||"A combinar")}</p>
+        <p><strong>Orçamento:</strong> ${item.budget_eur==null?"A combinar":esc(item.budget_eur)+" €"}</p>
+        <p>${esc(item.details||"Sem detalhes adicionais")}</p>
+        <button type="button" onclick="expressInterest('${item.id}')">
+          Tenho interesse
+        </button>
+      </div>
+    `;
+  });
 }
+
 function authBox(target){if(!ready()){$(target).innerHTML='<div class="notice">A ligação à base de dados ainda não foi configurada. Segue o guia de instalação incluído no projeto.</div>';return}
 if(user){$(target).innerHTML=`<p>Sessão iniciada como <b>${user.email}</b>.</p><button class="btn" onclick="signOut()">Terminar sessão</button>`;return}
 $(target).innerHTML=`<div class="grid"><div class="field"><label>Email</label><input id="${target}Email" type="email" placeholder="email@exemplo.pt"></div><div class="field"><label>Palavra-passe</label><input id="${target}Pass" type="password" minlength="8" placeholder="Mínimo 8 caracteres"></div></div><p><button class="btn" onclick="signIn('${target}')">Entrar</button> <button class="btn" style="background:#526b7e" onclick="signUp('${target}')">Criar conta</button></p><span class="muted">Ao criar conta, confirma o email se receberes uma mensagem de verificação.</span>`}
