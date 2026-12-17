@@ -627,37 +627,53 @@ async function renderAdmin(){
     cancelled:"Cancelado"
   };
 
-  html+=(interests||[]).map(i=>{
-    const req=(rs||[]).find(r=>r.id===i.request_id);
-    const pro=(ps||[]).find(p=>p.user_id===i.professional_id);
+  
+html+=(interests||[]).map(i=>{
+  const req=(rs||[]).find(r=>r.id===i.request_id);
+  const pro=(ps||[]).find(p=>p.user_id===i.professional_id);
 
-    const dataInteresse=i.created_at
-      ?new Date(i.created_at).toLocaleString("pt-PT")
-      :"Data não disponível";
+  const when=i.created_at
+    ?new Date(i.created_at).toLocaleString("pt-PT")
+    :"Data não disponível";
 
-    return `
-      <div class="item">
-        <b>${esc(req?.category||"Pedido")} · ${esc(req?.area||"Zona não disponível")}</b>
-        <p><strong>Descrição do pedido:</strong> ${esc(req?.details||"Sem detalhes")}</p>
-        <p><strong>Quando:</strong> ${esc(req?.requested_when||"A combinar")}</p>
-        <p><strong>Orçamento:</strong> ${req?.budget_eur==null?"A combinar":esc(req.budget_eur)+" €"}</p>
+  const estados={
+    pending:"Pendente",
+    accepted:"Aceite",
+    rejected:"Não aceite",
+    cancelled:"Cancelado"
+  };
 
-        <p><strong>Profissional:</strong> ${esc(pro?.business_name||"Perfil não encontrado")}</p>
-        <p><strong>Especialidade:</strong> ${esc(pro?.specialty||"Não indicada")}</p>
-        <p><strong>Zona:</strong> ${esc(pro?.area||"Não indicada")}</p>
-        <p><strong>Telemóvel / WhatsApp:</strong> ${esc(pro?.phone||"Não disponível")}</p>
-
-        <p><strong>Estado do interesse:</strong>
-          <span class="tag">${esc(interestStates[i.status]||i.status)}</span>
-        </p>
-
-        <p class="muted">Manifestado em: ${esc(dataInteresse)}</p>
+  const acoes=i.status==="pending"
+    ?`
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn" onclick="adminSetInterest('${i.id}','accepted')">
+          Aceitar profissional
+        </button>
+        <button class="btn danger" onclick="adminSetInterest('${i.id}','rejected')">
+          Rejeitar profissional
+        </button>
       </div>
-    `;
-  }).join("")||"Ainda não existem profissionais interessados.";
+    `
+    :"";
 
-  html+='</div>';
+  return `
+    <div class="item">
+      <b>${esc(req?.category||"Pedido")} · ${esc(req?.area||"Zona não disponível")}</b>
+      <p><strong>Descrição:</strong> ${esc(req?.details||"Sem detalhes")}</p>
+      <p><strong>Quando:</strong> ${esc(req?.requested_when||"A combinar")}</p>
+      <p><strong>Orçamento:</strong> ${req?.budget_eur==null?"A combinar":esc(req.budget_eur)+" €"}</p>
+      <p><strong>Profissional:</strong> ${esc(pro?.business_name||"Perfil não encontrado")}</p>
+      <p><strong>Especialidade:</strong> ${esc(pro?.specialty||"Não indicada")}</p>
+      <p><strong>Zona:</strong> ${esc(pro?.area||"Não indicada")}</p>
+      <p><strong>Telemóvel / WhatsApp:</strong> ${esc(pro?.phone||"Não disponível")}</p>
+      <p><strong>Estado:</strong> <span class="tag">${esc(estados[i.status]||i.status)}</span></p>
+      <p class="muted">Manifestado em: ${esc(when)}</p>
+      ${acoes}
+    </div>
+  `;
+}).join("")||"Ainda não existem profissionais interessados.";
 
+html+='</div>';
   /* PROFISSIONAIS REGISTADOS */
 
   html+='<div class="panel"><h3>Profissionais</h3>';
@@ -777,6 +793,32 @@ async function renderAdmin(){
 }
 
 /* ATUALIZAR PEDIDO */
+
+async function adminSetInterest(id,status){
+  if(!["accepted","rejected"].includes(status)){
+    return;
+  }
+
+  const acao=status==="accepted"?"aceitar":"rejeitar";
+
+  if(!confirm("Queres mesmo "+acao+" esta candidatura?")){
+    return;
+  }
+
+  const {error}=await sb.rpc("admin_update_interest",{
+    p_interest_id:id,
+    p_status:status
+  });
+
+  if(error){
+    alert("Não foi possível atualizar a candidatura: "+error.message);
+    console.error(error);
+    return;
+  }
+
+  alert("Candidatura atualizada com sucesso!");
+  await renderAdmin();
+}
 
 async function updateRequest(id,status){
   let {error}=await sb
