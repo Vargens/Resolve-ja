@@ -289,6 +289,7 @@ async function expressInterest(requestId){
 
 /* PAINEL DO PROFISSIONAL */
 
+
 async function renderProfessional(){
   const form=$("proForm");
   const msg=$("proMsg");
@@ -333,23 +334,68 @@ async function renderProfessional(){
 
   if(data.status!=="approved") return;
 
+  /* MINHAS CANDIDATURAS */
+
+  const {data:myInterests,error:interestError}=await sb
+    .rpc("get_my_professional_interests");
+
+  const interestStates={
+    pending:"Pendente",
+    accepted:"Aceite",
+    rejected:"Não aceite",
+    cancelled:"Cancelada"
+  };
+
+  msg.innerHTML+='<h3>As minhas candidaturas</h3>';
+
+  if(interestError){
+    msg.innerHTML+='<p>Não foi possível carregar as tuas candidaturas.</p>';
+    console.error(interestError);
+  }else if(!myInterests||myInterests.length===0){
+    msg.innerHTML+='<p>Ainda não manifestaste interesse em nenhum serviço.</p>';
+  }else{
+    myInterests.forEach(item=>{
+      msg.innerHTML+=`
+        <div class="item">
+          <h4>${esc(item.category)} · ${esc(item.area)}</h4>
+          <p><strong>Quando:</strong> ${esc(item.requested_when||"A combinar")}</p>
+          <p><strong>Orçamento:</strong> ${item.budget_eur==null?"A combinar":esc(item.budget_eur)+" €"}</p>
+          <p>${esc(item.details||"Sem detalhes adicionais")}</p>
+          <p><strong>Estado da candidatura:</strong>
+            <span class="tag">${esc(interestStates[item.interest_status]||item.interest_status)}</span>
+          </p>
+        </div>
+      `;
+    });
+  }
+
+  /* NOVAS OPORTUNIDADES */
+
   const {data:opportunities,error:opError}=await sb
     .rpc("get_professional_opportunities");
 
+  msg.innerHTML+='<h3>Oportunidades de trabalho</h3>';
+
   if(opError){
-    msg.innerHTML+="<p>Não foi possível carregar as oportunidades.</p>";
+    msg.innerHTML+='<p>Não foi possível carregar as oportunidades.</p>';
     console.error(opError);
     return;
   }
 
-  msg.innerHTML+='<h3>Oportunidades de trabalho</h3>';
+  const submittedIds=new Set(
+    (myInterests||[]).map(item=>item.request_id)
+  );
 
-  if(!opportunities||opportunities.length===0){
-    msg.innerHTML+='<p>Ainda não existem oportunidades para a tua especialidade e zona.</p>';
+  const newOpportunities=(opportunities||[]).filter(
+    item=>!submittedIds.has(item.id)
+  );
+
+  if(newOpportunities.length===0){
+    msg.innerHTML+='<p>Não existem novas oportunidades para a tua especialidade e zona.</p>';
     return;
   }
 
-  opportunities.forEach(item=>{
+  newOpportunities.forEach(item=>{
     msg.innerHTML+=`
       <div class="item">
         <h4>${esc(item.category)}</h4>
@@ -364,6 +410,7 @@ async function renderProfessional(){
     `;
   });
 }
+
 
 /* AUTENTICAÇÃO */
 
