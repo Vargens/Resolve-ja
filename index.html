@@ -1,5 +1,4 @@
 
-
 <!doctype html>
 <html lang="pt-PT">
 <head>
@@ -29,6 +28,8 @@ main{max-width:1050px;margin:auto;padding:24px 16px 55px}
 .btn{border:0;border-radius:10px;padding:11px 16px;background:var(--blue);color:white;font-weight:750;cursor:pointer}
 .btn.light{background:white;color:var(--navy)}
 .btn.danger{background:#a83232}
+.btn.success{background:#16845b}
+.btn.secondary{background:#526b7e}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .panel{background:white;border:1px solid var(--line);border-radius:16px;padding:19px;margin:14px 0}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -49,7 +50,7 @@ textarea{min-height:90px;resize:vertical}
 .item p{margin:4px 0;color:var(--muted);font-size:14px}
 .tag{display:inline-block;background:var(--pale);color:#17547f;padding:3px 8px;border-radius:20px;font-size:12px;font-weight:700}
 .muted{color:var(--muted);font-size:13px}
-.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 footer{text-align:center;color:var(--muted);font-size:13px;padding:24px}
 @media(max-width:600px){
   .grid{grid-template-columns:1fr}
@@ -256,7 +257,7 @@ function message(id,text,error=false){
   $(id).innerHTML=`<div class="msg ${error?'err':''}">${text}</div>`;
 }
 
-/* REGISTAR INTERESSE DO PROFISSIONAL */
+/* INTERESSE DO PROFISSIONAL */
 
 async function expressInterest(requestId){
   if(!user){
@@ -285,10 +286,10 @@ async function expressInterest(requestId){
   }
 
   alert("O teu interesse foi registado com sucesso!");
+  await renderProfessional();
 }
 
 /* PAINEL DO PROFISSIONAL */
-
 
 async function renderProfessional(){
   const form=$("proForm");
@@ -334,8 +335,6 @@ async function renderProfessional(){
 
   if(data.status!=="approved") return;
 
-  /* MINHAS CANDIDATURAS */
-
   const {data:myInterests,error:interestError}=await sb
     .rpc("get_my_professional_interests");
 
@@ -368,8 +367,6 @@ async function renderProfessional(){
       `;
     });
   }
-
-  /* NOVAS OPORTUNIDADES */
 
   const {data:opportunities,error:opError}=await sb
     .rpc("get_professional_opportunities");
@@ -411,7 +408,6 @@ async function renderProfessional(){
   });
 }
 
-
 /* AUTENTICAÇÃO */
 
 function authBox(target){
@@ -422,7 +418,7 @@ function authBox(target){
 
   if(user){
     $(target).innerHTML=`
-      <p>Sessão iniciada como <b>${user.email}</b>.</p>
+      <p>Sessão iniciada como <b>${esc(user.email)}</b>.</p>
       <button class="btn" onclick="signOut()">Terminar sessão</button>
     `;
     return;
@@ -441,7 +437,7 @@ function authBox(target){
     </div>
     <p>
       <button class="btn" onclick="signIn('${target}')">Entrar</button>
-      <button class="btn" style="background:#526b7e" onclick="signUp('${target}')">Criar conta</button>
+      <button class="btn secondary" onclick="signUp('${target}')">Criar conta</button>
     </p>
     <span class="muted">Ao criar conta, confirma o email se receberes uma mensagem de verificação.</span>
   `;
@@ -597,7 +593,7 @@ async function renderAccount(){
       :"Ainda não enviaste pedidos.");
 }
 
-/* PAINEL DE GESTÃO — PROFISSIONAIS INTERESSADOS */
+/* PAINEL DE GESTÃO */
 
 async function renderAdmin(){
   if(!ready()||!user){
@@ -636,14 +632,27 @@ async function renderAdmin(){
     console.error({re,pe,je,ie});
     $("adminData").innerHTML=`
       <div class="msg err">
-        Não foi possível carregar todos os dados.
-        Confirma as políticas e permissões SQL, incluindo a leitura de professional_interests pelos administradores.
+        Não foi possível carregar todos os dados. Confirma as políticas e permissões SQL.
       </div>
     `;
     return;
   }
 
-  /* PEDIDOS */
+  const interestStates={
+    pending:"Pendente",
+    accepted:"Aceite",
+    rejected:"Não aceite",
+    cancelled:"Cancelada"
+  };
+
+  const serviceStates={
+    selected:"Profissional selecionado",
+    contacted:"Cliente e profissional contactados",
+    in_progress:"Serviço em andamento",
+    completed:"Serviço concluído",
+    disputed:"Em disputa",
+    cancelled:"Cancelado"
+  };
 
   let html='<div class="panel"><h3>Pedidos</h3>';
 
@@ -654,7 +663,7 @@ async function renderAdmin(){
       <button class="btn" onclick="updateRequest('${r.id}','contacting')">
         Marcar em contacto
       </button>
-      <button class="btn" onclick="updateRequest('${r.id}','closed')">
+      <button class="btn danger" onclick="updateRequest('${r.id}','closed')">
         Fechar
       </button>
     </div>
@@ -665,62 +674,69 @@ async function renderAdmin(){
   /* PROFISSIONAIS INTERESSADOS */
 
   html+='<div class="panel"><h3>Profissionais interessados</h3>';
-  html+='<p class="muted">Profissionais que manifestaram interesse em cada pedido.</p>';
+  html+='<p class="muted">Consulta, aceita e acompanha as candidaturas.</p>';
 
-  const interestStates={
-    pending:"Pendente",
-    accepted:"Aceite",
-    rejected:"Não aceite",
-    cancelled:"Cancelado"
-  };
+  html+=(interests||[]).map(i=>{
+    const req=(rs||[]).find(r=>r.id===i.request_id);
+    const pro=(ps||[]).find(p=>p.user_id===i.professional_id);
+    const job=(jobs||[]).find(j=>
+      j.request_id===i.request_id &&
+      j.professional_id===i.professional_id
+    );
 
-  
-html+=(interests||[]).map(i=>{
-  const req=(rs||[]).find(r=>r.id===i.request_id);
-  const pro=(ps||[]).find(p=>p.user_id===i.professional_id);
+    const when=i.created_at
+      ?new Date(i.created_at).toLocaleString("pt-PT")
+      :"Data não disponível";
 
-  const when=i.created_at
-    ?new Date(i.created_at).toLocaleString("pt-PT")
-    :"Data não disponível";
+    let actions="";
 
-  const estados={
-    pending:"Pendente",
-    accepted:"Aceite",
-    rejected:"Não aceite",
-    cancelled:"Cancelado"
-  };
+    if(i.status==="pending"){
+      actions=`
+        <div class="actions">
+          <button class="btn success" onclick="adminSetInterest('${i.id}','accepted')">
+            Aceitar profissional
+          </button>
+          <button class="btn danger" onclick="adminSetInterest('${i.id}','rejected')">
+            Rejeitar profissional
+          </button>
+        </div>
+      `;
+    }else if(i.status==="accepted"&&!job){
+      actions=`
+        <div class="actions">
+          <button class="btn" onclick="startServiceFromInterest('${i.id}')">
+            Selecionar e iniciar serviço
+          </button>
+        </div>
+      `;
+    }
 
-  const acoes=i.status==="pending"
-    ?`
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button class="btn" onclick="adminSetInterest('${i.id}','accepted')">
-          Aceitar profissional
-        </button>
-        <button class="btn danger" onclick="adminSetInterest('${i.id}','rejected')">
-          Rejeitar profissional
-        </button>
+    const serviceControl=job
+      ?renderServiceControls(job,serviceStates)
+      :"";
+
+    return `
+      <div class="item">
+        <b>${esc(req?.category||"Pedido")} · ${esc(req?.area||"Zona não disponível")}</b>
+        <p><strong>Descrição:</strong> ${esc(req?.details||"Sem detalhes")}</p>
+        <p><strong>Quando:</strong> ${esc(req?.requested_when||"A combinar")}</p>
+        <p><strong>Orçamento:</strong> ${req?.budget_eur==null?"A combinar":esc(req.budget_eur)+" €"}</p>
+        <p><strong>Profissional:</strong> ${esc(pro?.business_name||"Perfil não encontrado")}</p>
+        <p><strong>Especialidade:</strong> ${esc(pro?.specialty||"Não indicada")}</p>
+        <p><strong>Zona:</strong> ${esc(pro?.area||"Não indicada")}</p>
+        <p><strong>Telemóvel / WhatsApp:</strong> ${esc(pro?.phone||"Não disponível")}</p>
+        <p><strong>Estado do interesse:</strong>
+          <span class="tag">${esc(interestStates[i.status]||i.status)}</span>
+        </p>
+        <p class="muted">Manifestado em: ${esc(when)}</p>
+        ${actions}
+        ${serviceControl}
       </div>
-    `
-    :"";
+    `;
+  }).join("")||"Ainda não existem profissionais interessados.";
 
-  return `
-    <div class="item">
-      <b>${esc(req?.category||"Pedido")} · ${esc(req?.area||"Zona não disponível")}</b>
-      <p><strong>Descrição:</strong> ${esc(req?.details||"Sem detalhes")}</p>
-      <p><strong>Quando:</strong> ${esc(req?.requested_when||"A combinar")}</p>
-      <p><strong>Orçamento:</strong> ${req?.budget_eur==null?"A combinar":esc(req.budget_eur)+" €"}</p>
-      <p><strong>Profissional:</strong> ${esc(pro?.business_name||"Perfil não encontrado")}</p>
-      <p><strong>Especialidade:</strong> ${esc(pro?.specialty||"Não indicada")}</p>
-      <p><strong>Zona:</strong> ${esc(pro?.area||"Não indicada")}</p>
-      <p><strong>Telemóvel / WhatsApp:</strong> ${esc(pro?.phone||"Não disponível")}</p>
-      <p><strong>Estado:</strong> <span class="tag">${esc(estados[i.status]||i.status)}</span></p>
-      <p class="muted">Manifestado em: ${esc(when)}</p>
-      ${acoes}
-    </div>
-  `;
-}).join("")||"Ainda não existem profissionais interessados.";
+  html+='</div>';
 
-html+='</div>';
   /* PROFISSIONAIS REGISTADOS */
 
   html+='<div class="panel"><h3>Profissionais</h3>';
@@ -736,12 +752,27 @@ html+='</div>';
 
   html+='</div>';
 
-  /* REGISTAR SERVIÇO CONCLUÍDO E COMISSÃO */
+  /* HISTÓRICO DE SERVIÇOS E COMISSÕES */
+
+  html+='<div class="panel"><h3>Acompanhamento de serviços e comissões</h3>';
+
+  html+=(jobs||[]).map(j=>`
+    <div class="item">
+      <b>Serviço ${j.id.slice(0,8)}</b>
+      <p><strong>Estado:</strong> <span class="tag">${esc(serviceStates[j.status]||j.status)}</span></p>
+      <p><strong>Valor final:</strong> ${j.final_amount_eur==null?"Por definir":Number(j.final_amount_eur).toFixed(2)+" €"}</p>
+      <p><strong>Comissão (10%):</strong> ${j.commission_eur==null?"Por calcular":Number(j.commission_eur).toFixed(2)+" €"}</p>
+    </div>
+  `).join("")||"Ainda não existem serviços acompanhados.";
+
+  html+='</div>';
+
+  /* REGISTO MANUAL DE SERVIÇO CONCLUÍDO */
 
   html+=`
     <div class="panel">
-      <h3>Registar serviço concluído e comissão</h3>
-      <p class="muted">A comissão é 10% do valor final. Regista apenas serviços confirmados por ambas as partes.</p>
+      <h3>Registar serviço concluído manualmente</h3>
+      <p class="muted">Utiliza esta opção para registos que não tenham passado pelo acompanhamento de candidaturas.</p>
 
       <form id="jobForm" class="grid">
         <div class="field">
@@ -756,7 +787,7 @@ html+='</div>';
         </div>
 
         <div class="field">
-          <label>ID do profissional</label>
+          <label>Profissional</label>
           <select id="jobPro" required>
             ${(ps||[]).filter(p=>p.status==="approved").map(p=>`
               <option value="${p.user_id}">${esc(p.business_name)}</option>
@@ -769,14 +800,6 @@ html+='</div>';
           <input id="jobAmount" type="number" min="0.01" step=".01" required>
         </div>
 
-        <div class="field">
-          <label>Estado</label>
-          <select id="jobStatus">
-            <option value="completed">Concluído e confirmado</option>
-            <option value="disputed">Em disputa</option>
-          </select>
-        </div>
-
         <div class="field full">
           <button class="btn">Guardar serviço e comissão</button>
         </div>
@@ -784,26 +807,7 @@ html+='</div>';
     </div>
   `;
 
-  /* COMISSÕES REGISTADAS */
-
-  html+='<div class="panel"><h3>Comissões registadas</h3>';
-
-  html+=(jobs||[]).map(j=>`
-    <div class="item">
-      <b>Serviço ${j.id.slice(0,8)} · ${Number(j.final_amount_eur).toFixed(2)} €</b>
-      <p>
-        Comissão 10%:
-        <b>${Number(j.commission_eur).toFixed(2)} €</b>
-        · ${esc(j.status)}
-      </p>
-    </div>
-  `).join("")||"Ainda não há serviços registados";
-
-  html+='</div>';
-
   $("adminData").innerHTML=html;
-
-  /* FORMULÁRIO DO SERVIÇO CONCLUÍDO */
 
   $("jobForm")?.addEventListener("submit",async e=>{
     e.preventDefault();
@@ -812,21 +816,18 @@ html+='</div>';
       const amount=Number($("jobAmount").value);
       const req=rs.find(x=>x.id===$("jobRequest").value);
 
-      if(!req){
-        throw Error("Seleciona um pedido válido.");
-      }
+      if(!req)throw Error("Seleciona um pedido válido.");
+      if(!Number.isFinite(amount)||amount<=0)throw Error("Introduz um valor final válido.");
 
-      if(!Number.isFinite(amount)||amount<=0){
-        throw Error("Introduz um valor final válido.");
-      }
+      const commission=Math.round((amount*0.10+Number.EPSILON)*100)/100;
 
       const {error}=await sb.from("service_jobs").insert({
         request_id:req.id,
         client_id:req.client_id,
         professional_id:$("jobPro").value,
         final_amount_eur:amount,
-        commission_eur:Math.round(amount*10)/100,
-        status:$("jobStatus").value
+        commission_eur:commission,
+        status:"completed"
       });
 
       if(error)throw error;
@@ -839,18 +840,71 @@ html+='</div>';
   });
 }
 
-/* ATUALIZAR PEDIDO */
+/* MOSTRAR ESTADO E AÇÕES DE CADA SERVIÇO */
+
+function renderServiceControls(job,serviceStates){
+  let actions="";
+
+  if(job.status==="selected"){
+    actions=`
+      <button class="btn" onclick="updateServiceJob('${job.id}','contacted')">
+        Marcar contactos realizados
+      </button>
+      <button class="btn danger" onclick="updateServiceJob('${job.id}','cancelled')">
+        Cancelar serviço
+      </button>
+    `;
+  }else if(job.status==="contacted"){
+    actions=`
+      <button class="btn" onclick="updateServiceJob('${job.id}','in_progress')">
+        Marcar serviço em andamento
+      </button>
+      <button class="btn danger" onclick="updateServiceJob('${job.id}','cancelled')">
+        Cancelar serviço
+      </button>
+    `;
+  }else if(job.status==="in_progress"){
+    actions=`
+      <button class="btn success" onclick="updateServiceJob('${job.id}','completed')">
+        Concluir e calcular comissão
+      </button>
+      <button class="btn danger" onclick="updateServiceJob('${job.id}','disputed')">
+        Assinalar disputa
+      </button>
+      <button class="btn secondary" onclick="updateServiceJob('${job.id}','cancelled')">
+        Cancelar serviço
+      </button>
+    `;
+  }else if(job.status==="disputed"){
+    actions=`
+      <button class="btn" onclick="updateServiceJob('${job.id}','in_progress')">
+        Retomar serviço
+      </button>
+      <button class="btn danger" onclick="updateServiceJob('${job.id}','cancelled')">
+        Cancelar serviço
+      </button>
+    `;
+  }
+
+  return `
+    <div class="notice">
+      <strong>Acompanhamento do serviço:</strong>
+      ${esc(serviceStates[job.status]||job.status)}
+      <p>Valor final: ${job.final_amount_eur==null?"Por definir":Number(job.final_amount_eur).toFixed(2)+" €"}</p>
+      <p>Comissão: ${job.commission_eur==null?"Por calcular":Number(job.commission_eur).toFixed(2)+" €"}</p>
+      <div class="actions">${actions}</div>
+    </div>
+  `;
+}
+
+/* ACEITAR OU REJEITAR CANDIDATURA */
 
 async function adminSetInterest(id,status){
-  if(!["accepted","rejected"].includes(status)){
-    return;
-  }
+  if(!["accepted","rejected"].includes(status))return;
 
   const acao=status==="accepted"?"aceitar":"rejeitar";
 
-  if(!confirm("Queres mesmo "+acao+" esta candidatura?")){
-    return;
-  }
+  if(!confirm("Queres mesmo "+acao+" esta candidatura?"))return;
 
   const {error}=await sb.rpc("admin_update_interest",{
     p_interest_id:id,
@@ -866,6 +920,144 @@ async function adminSetInterest(id,status){
   alert("Candidatura atualizada com sucesso!");
   await renderAdmin();
 }
+
+/* CRIAR ACOMPANHAMENTO A PARTIR DA CANDIDATURA ACEITE */
+
+async function startServiceFromInterest(interestId){
+  if(!user)return;
+
+  try{
+    const {data:admin,error:adminError}=await sb
+      .from("app_admins")
+      .select("user_id")
+      .eq("user_id",user.id)
+      .maybeSingle();
+
+    if(adminError||!admin){
+      throw Error("Sem permissões de administração.");
+    }
+
+    const {data:interest,error}=await sb
+      .from("professional_interests")
+      .select("request_id,professional_id,status")
+      .eq("id",interestId)
+      .maybeSingle();
+
+    if(error)throw error;
+    if(!interest)throw Error("Candidatura não encontrada.");
+
+    if(interest.status!=="accepted"){
+      throw Error("Só podes iniciar um serviço com uma candidatura aceite.");
+    }
+
+    const {data:existing,error:checkError}=await sb
+      .from("service_jobs")
+      .select("id")
+      .eq("request_id",interest.request_id)
+      .eq("professional_id",interest.professional_id)
+      .limit(1)
+      .maybeSingle();
+
+    if(checkError)throw checkError;
+
+    if(existing){
+      alert("Já existe um acompanhamento para este profissional e pedido.");
+      await renderAdmin();
+      return;
+    }
+
+    const {data:request,error:requestError}=await sb
+      .from("service_requests")
+      .select("client_id")
+      .eq("id",interest.request_id)
+      .maybeSingle();
+
+    if(requestError)throw requestError;
+    if(!request)throw Error("Pedido não encontrado.");
+
+    const {error:insertError}=await sb
+      .from("service_jobs")
+      .insert({
+        request_id:interest.request_id,
+        client_id:request.client_id,
+        professional_id:interest.professional_id,
+        status:"selected",
+        final_amount_eur:null,
+        commission_eur:null
+      });
+
+    if(insertError)throw insertError;
+
+    alert("Acompanhamento do serviço iniciado com sucesso!");
+    await renderAdmin();
+
+  }catch(err){
+    alert(err.message);
+    console.error(err);
+  }
+}
+
+/* ATUALIZAR ETAPAS E CONCLUIR SERVIÇO */
+
+async function updateServiceJob(jobId,status){
+  const estados={
+    contacted:"marcar os contactos como realizados",
+    in_progress:"marcar o serviço em andamento",
+    completed:"concluir o serviço",
+    disputed:"assinalar o serviço como em disputa",
+    cancelled:"cancelar o serviço"
+  };
+
+  if(!estados[status])return;
+
+  let amount=null;
+
+  if(status==="completed"){
+    const resposta=prompt("Qual foi o valor final do serviço em euros?");
+
+    if(resposta===null)return;
+
+    amount=Number(String(resposta).replace(",","."));
+
+    if(!Number.isFinite(amount)||amount<=0){
+      alert("Introduz um valor válido superior a zero.");
+      return;
+    }
+
+    const commission=Math.round((amount*0.10+Number.EPSILON)*100)/100;
+
+    if(!confirm(
+      "Confirmar conclusão do serviço?\n"+
+      "Valor final: "+amount.toFixed(2)+" €\n"+
+      "Comissão de 10%: "+commission.toFixed(2)+" €"
+    )){
+      return;
+    }
+  }else{
+    if(!confirm("Queres "+estados[status]+"?"))return;
+  }
+
+  try{
+    const {error}=await sb.rpc("admin_update_service_job",{
+      p_job_id:jobId,
+      p_status:status,
+      p_final_amount_eur:amount
+    });
+
+    if(error)throw error;
+
+    alert(status==="completed"
+      ?"Serviço concluído e comissão registada!"
+      :"Estado do serviço atualizado com sucesso!");
+
+    await renderAdmin();
+  }catch(err){
+    alert("Não foi possível atualizar o serviço: "+err.message);
+    console.error(err);
+  }
+}
+
+/* ATUALIZAR PEDIDO */
 
 async function updateRequest(id,status){
   let {error}=await sb
