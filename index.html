@@ -446,12 +446,60 @@ function authBox(target){
     </div>
     <p>
       <button class="btn" onclick="signIn('${target}')">Entrar</button>
+      <button class="btn secondary" onclick="resetPassword('${target}')">
+  Esqueci a palavra-passe
+</button>
       <button class="btn secondary" onclick="signUp('${target}')">Criar conta</button>
     </p>
     <span class="muted">Ao criar conta, confirma o email se receberes uma mensagem de verificação.</span>
   `;
 }
+async function resetPassword(t){
+  const email=$(`${t}Email`).value.trim();
 
+  if(!email){
+    alert("Introduz primeiro o teu email.");
+    return;
+  }
+
+  try{
+    const {error}=await sb.auth.resetPasswordForEmail(email);
+
+    if(error)throw error;
+
+    alert("Enviámos um email com o link para recuperar a tua palavra-passe. Verifica a caixa de entrada e o spam.");
+  }catch(err){
+    alert("Erro ao enviar recuperação: "+err.message);
+  }
+}
+
+async function handlePasswordRecovery(){
+  const password=prompt("Introduz a tua nova palavra-passe (mínimo 8 caracteres):");
+
+  if(!password)return;
+
+  if(password.length<8){
+    alert("A palavra-passe precisa de pelo menos 8 caracteres.");
+    return;
+  }
+
+  const confirmation=prompt("Repete a nova palavra-passe:");
+
+  if(password!==confirmation){
+    alert("As palavras-passe não coincidem. Tenta novamente.");
+    return;
+  }
+
+  const {error}=await sb.auth.updateUser({password});
+
+  if(error){
+    alert("Não foi possível atualizar a palavra-passe: "+error.message);
+    return;
+  }
+
+  alert("Palavra-passe alterada com sucesso! Já podes entrar no RESOLVE JÁ.");
+  await refresh();
+}
 async function signUp(t){
   try{
     let email=$(`${t}Email`).value.trim();
@@ -1223,14 +1271,13 @@ function esc(v){
 
 if(SUPABASE_URL.startsWith("https://")&&SUPABASE_ANON_KEY.length>20){
   sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-  sb.auth.onAuthStateChange(()=>setTimeout(refresh,0));
-  refresh();
-}else{
-  authBox("clientAuth");
-  authBox("proAuth");
-  $("accountPanel").innerHTML="A base de dados ainda não foi configurada.";
-  $("adminPanel").innerHTML="A base de dados ainda não foi configurada.";
-}
+ sb.auth.onAuthStateChange((event)=>{
+  if(event==="PASSWORD_RECOVERY"){
+    setTimeout(()=>handlePasswordRecovery(),0);
+  }else{
+    setTimeout(refresh,0);
+  }
+});
 </script>
 </body>
 </html>
