@@ -1270,14 +1270,34 @@ function esc(v){
 /* LIGAÇÃO AO SUPABASE */
 
 if(SUPABASE_URL.startsWith("https://")&&SUPABASE_ANON_KEY.length>20){
-  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
- sb.auth.onAuthStateChange((event)=>{
-  if(event==="PASSWORD_RECOVERY"){
-    setTimeout(()=>handlePasswordRecovery(),0);
-  }else{
-    setTimeout(refresh,0);
-  }
-});
+
+  sb=window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+  );
+
+  sb.auth.onAuthStateChange((event)=>{
+
+    if(event==="PASSWORD_RECOVERY"){
+      setTimeout(()=>handlePasswordRecovery(),0);
+    }else{
+      setTimeout(refresh,0);
+    }
+
+  });
+
+  refresh();
+
+}else{
+
+  authBox("clientAuth");
+  authBox("proAuth");
+
+  $("accountPanel").innerHTML="A base de dados ainda não foi configurada.";
+  $("adminPanel").innerHTML="A base de dados ainda não foi configurada.";
+
+}
+
 </script>
 </body>
 </html>
