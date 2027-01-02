@@ -92,15 +92,14 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:24px}
   <div id="clientAuth" class="panel"></div>
 
   <form id="requestForm" class="panel grid" hidden>
-   <div class="field full">
-  <label>Nome completo</label>
-  <input id="clientName" required placeholder="O teu nome">
-</div>
-
-<div class="field full">
-  <label>Telemóvel / WhatsApp</label>
-  <input id="clientPhone" type="tel" required placeholder="9XXXXXXXX">
-</div>
+    <div class="field full">
+      <label>Nome completo</label>
+      <input id="clientName" required placeholder="O teu nome">
+    </div>
+    <div class="field full">
+      <label>Telemóvel / WhatsApp</label>
+      <input id="clientPhone" type="tel" required placeholder="9XXXXXXXX">
+    </div>
     <div class="field">
       <label>Categoria</label>
       <select id="category" required></select>
@@ -446,14 +445,13 @@ function authBox(target){
     </div>
     <p>
       <button class="btn" onclick="signIn('${target}')">Entrar</button>
-      <button class="btn secondary" onclick="resetPassword('${target}')">
-  Esqueci a palavra-passe
-</button>
+      <button class="btn secondary" onclick="resetPassword('${target}')">Esqueci a palavra-passe</button>
       <button class="btn secondary" onclick="signUp('${target}')">Criar conta</button>
     </p>
     <span class="muted">Ao criar conta, confirma o email se receberes uma mensagem de verificação.</span>
   `;
 }
+
 async function resetPassword(t){
   const email=$(`${t}Email`).value.trim();
 
@@ -464,9 +462,7 @@ async function resetPassword(t){
 
   try{
     const {error}=await sb.auth.resetPasswordForEmail(email);
-
     if(error)throw error;
-
     alert("Enviámos um email com o link para recuperar a tua palavra-passe. Verifica a caixa de entrada e o spam.");
   }catch(err){
     alert("Erro ao enviar recuperação: "+err.message);
@@ -475,7 +471,6 @@ async function resetPassword(t){
 
 async function handlePasswordRecovery(){
   const password=prompt("Introduz a tua nova palavra-passe (mínimo 8 caracteres):");
-
   if(!password)return;
 
   if(password.length<8){
@@ -484,14 +479,12 @@ async function handlePasswordRecovery(){
   }
 
   const confirmation=prompt("Repete a nova palavra-passe:");
-
   if(password!==confirmation){
     alert("As palavras-passe não coincidem. Tenta novamente.");
     return;
   }
 
   const {error}=await sb.auth.updateUser({password});
-
   if(error){
     alert("Não foi possível atualizar a palavra-passe: "+error.message);
     return;
@@ -500,6 +493,7 @@ async function handlePasswordRecovery(){
   alert("Palavra-passe alterada com sucesso! Já podes entrar no RESOLVE JÁ.");
   await refresh();
 }
+
 async function signUp(t){
   try{
     let email=$(`${t}Email`).value.trim();
@@ -526,7 +520,6 @@ async function signIn(t){
     });
 
     if(error)throw error;
-
     user=data.user;
     await refresh();
   }catch(e){
@@ -564,7 +557,6 @@ async function refresh(){
 
 /* ENVIAR PEDIDO */
 
-
 $("requestForm").onsubmit=async e=>{
   e.preventDefault();
   if(!user)return;
@@ -578,9 +570,7 @@ $("requestForm").onsubmit=async e=>{
       category:$("category").value,
       area:$("area").value,
       requested_when:$("when").value,
-      budget_eur:$("budget").value
-        ?Number($("budget").value)
-        :null,
+      budget_eur:$("budget").value?Number($("budget").value):null,
       details:$("details").value.trim()
     };
 
@@ -588,24 +578,15 @@ $("requestForm").onsubmit=async e=>{
       throw Error("Preenche o nome e o telemóvel.");
     }
 
-    const {error}=await sb
-      .from("service_requests")
-      .insert(payload);
-
+    const {error}=await sb.from("service_requests").insert(payload);
     if(error)throw error;
 
     e.target.reset();
-
-    message(
-      "requestMsg",
-      "Pedido enviado com sucesso! A nossa equipa poderá contactar-te."
-    );
-
+    message("requestMsg","Pedido enviado com sucesso! A nossa equipa poderá contactar-te.");
   }catch(err){
     message("requestMsg",esc(err.message),true);
   }
 };
-
 
 $("proForm").onsubmit=async e=>{
   e.preventDefault();
@@ -659,10 +640,7 @@ async function renderAccount(){
       ?data.map(r=>`
         <div class="item">
           <b>${esc(r.category)} · ${esc(r.area)}</b>
-          <p>
-            <span class="tag">${esc(r.status)}</span>
-            · ${new Date(r.created_at).toLocaleDateString("pt-PT")}
-          </p>
+          <p><span class="tag">${esc(r.status)}</span> · ${new Date(r.created_at).toLocaleDateString("pt-PT")}</p>
         </div>
       `).join("")
       :"Ainda não enviaste pedidos.");
@@ -705,11 +683,7 @@ async function renderAdmin(){
 
   if(re||pe||je||ie){
     console.error({re,pe,je,ie});
-    $("adminData").innerHTML=`
-      <div class="msg err">
-        Não foi possível carregar todos os dados. Confirma as políticas e permissões SQL.
-      </div>
-    `;
+    $("adminData").innerHTML='<div class="msg err">Não foi possível carregar todos os dados. Confirma as políticas e permissões SQL.</div>';
     return;
   }
 
@@ -736,14 +710,10 @@ async function renderAdmin(){
       <b>${esc(r.category)} · ${esc(r.area)}</b>
       <p>${esc(r.details)} · Estado: ${esc(r.status)}</p>
       <p><strong>Cliente:</strong> ${esc(r.client_name||"Não indicado")}</p>
-<p><strong>Telefone:</strong> ${esc(r.client_phone||"Não indicado")}</p>
-<p><strong>Email:</strong> ${esc(r.client_email||"Não indicado")}</p>
-      <button class="btn" onclick="updateRequest('${r.id}','contacting')">
-        Marcar em contacto
-      </button>
-      <button class="btn danger" onclick="updateRequest('${r.id}','closed')">
-        Fechar
-      </button>
+      <p><strong>Telefone:</strong> ${esc(r.client_phone||"Não indicado")}</p>
+      <p><strong>Email:</strong> ${esc(r.client_email||"Não indicado")}</p>
+      <button class="btn" onclick="updateRequest('${r.id}','contacting')">Marcar em contacto</button>
+      <button class="btn danger" onclick="updateRequest('${r.id}','closed')">Fechar</button>
     </div>
   `).join("")||"Sem pedidos";
 
@@ -757,41 +727,22 @@ async function renderAdmin(){
   html+=(interests||[]).map(i=>{
     const req=(rs||[]).find(r=>r.id===i.request_id);
     const pro=(ps||[]).find(p=>p.user_id===i.professional_id);
-    const job=(jobs||[]).find(j=>
-      j.request_id===i.request_id &&
-      j.professional_id===i.professional_id
-    );
+    const job=(jobs||[]).find(j=>j.request_id===i.request_id&&j.professional_id===i.professional_id);
 
-    const when=i.created_at
-      ?new Date(i.created_at).toLocaleString("pt-PT")
-      :"Data não disponível";
-
+    const when=i.created_at?new Date(i.created_at).toLocaleString("pt-PT"):"Data não disponível";
     let actions="";
 
     if(i.status==="pending"){
       actions=`
         <div class="actions">
-          <button class="btn success" onclick="adminSetInterest('${i.id}','accepted')">
-            Aceitar profissional
-          </button>
-          <button class="btn danger" onclick="adminSetInterest('${i.id}','rejected')">
-            Rejeitar profissional
-          </button>
-        </div>
-      `;
+          <button class="btn success" onclick="adminSetInterest('${i.id}','accepted')">Aceitar profissional</button>
+          <button class="btn danger" onclick="adminSetInterest('${i.id}','rejected')">Rejeitar profissional</button>
+        </div>`;
     }else if(i.status==="accepted"&&!job){
-      actions=`
-        <div class="actions">
-          <button class="btn" onclick="startServiceFromInterest('${i.id}')">
-            Selecionar e iniciar serviço
-          </button>
-        </div>
-      `;
+      actions=`<div class="actions"><button class="btn" onclick="startServiceFromInterest('${i.id}')">Selecionar e iniciar serviço</button></div>`;
     }
 
-    const serviceControl=job
-      ?renderServiceControls(job,serviceStates)
-      :"";
+    const serviceControl=job?renderServiceControls(job,serviceStates):"";
 
     return `
       <div class="item">
@@ -803,14 +754,11 @@ async function renderAdmin(){
         <p><strong>Especialidade:</strong> ${esc(pro?.specialty||"Não indicada")}</p>
         <p><strong>Zona:</strong> ${esc(pro?.area||"Não indicada")}</p>
         <p><strong>Telemóvel / WhatsApp:</strong> ${esc(pro?.phone||"Não disponível")}</p>
-        <p><strong>Estado do interesse:</strong>
-          <span class="tag">${esc(interestStates[i.status]||i.status)}</span>
-        </p>
+        <p><strong>Estado do interesse:</strong> <span class="tag">${esc(interestStates[i.status]||i.status)}</span></p>
         <p class="muted">Manifestado em: ${esc(when)}</p>
         ${actions}
         ${serviceControl}
-      </div>
-    `;
+      </div>`;
   }).join("")||"Ainda não existem profissionais interessados.";
 
   html+='</div>';
@@ -830,92 +778,99 @@ async function renderAdmin(){
 
   html+='</div>';
 
-  /* HISTÓRICO DE SERVIÇOS E COMISSÕES */
+  /* CONTROLO FINANCEIRO — COMISSÕES */
 
- 
-/* HISTÓRICO E CONTROLO DE COMISSÕES */
+  const completedJobs=(jobs||[]).filter(j=>j.status==="completed"&&j.commission_eur!=null);
+  const pendingCommission=completedJobs.filter(j=>!j.commission_paid).reduce((sum,j)=>sum+Number(j.commission_eur),0);
+  const receivedCommission=completedJobs.filter(j=>j.commission_paid).reduce((sum,j)=>sum+Number(j.commission_eur),0);
 
-const completedJobs=(jobs||[]).filter(j=>
-  j.status==="completed" && j.commission_eur!=null
-);
-
-const pendingCommission=completedJobs
-  .filter(j=>!j.commission_paid)
-  .reduce((sum,j)=>sum+Number(j.commission_eur),0);
-
-const receivedCommission=completedJobs
-  .filter(j=>j.commission_paid)
-  .reduce((sum,j)=>sum+Number(j.commission_eur),0);
-
-html+=`
-  <div class="panel">
-    <h3>Controlo financeiro — Comissões</h3>
-
-    <div class="grid">
-      <div class="item">
-        <p>Comissões pendentes</p>
-        <h2>${pendingCommission.toFixed(2)} €</h2>
+  html+=`
+    <div class="panel">
+      <h3>Controlo financeiro — Comissões</h3>
+      <div class="grid">
+        <div class="item"><p>Comissões pendentes</p><h2>${pendingCommission.toFixed(2)} €</h2></div>
+        <div class="item"><p>Comissões recebidas</p><h2>${receivedCommission.toFixed(2)} €</h2></div>
       </div>
+      <h3>Histórico de serviços</h3>`;
 
+  html+=(jobs||[]).map(j=>{
+    const paid=Boolean(j.commission_paid);
+    const paidDate=j.commission_paid_at?new Date(j.commission_paid_at).toLocaleString("pt-PT"):"";
+    const markButton=j.status==="completed"&&j.commission_eur!=null&&!paid
+      ?`<button class="btn success" onclick="markCommissionPaid('${j.id}')">Marcar comissão como recebida</button>`:"";
+
+    return `
       <div class="item">
-        <p>Comissões recebidas</p>
-        <h2>${receivedCommission.toFixed(2)} €</h2>
-      </div>
-    </div>
+        <b>Serviço ${j.id.slice(0,8)}</b>
+        <p><strong>Estado:</strong> ${esc(j.status)}</p>
+        <p><strong>Valor final:</strong> ${j.final_amount_eur==null?"Por definir":Number(j.final_amount_eur).toFixed(2)+" €"}</p>
+        <p><strong>Comissão 10%:</strong> ${j.commission_eur==null?"Por calcular":Number(j.commission_eur).toFixed(2)+" €"}</p>
+        <p><strong>Pagamento da comissão:</strong> <span class="tag">${paid?"Recebida":"Pendente"}</span></p>
+        ${paid?`<p>Recebida em: ${esc(paidDate)}</p>`:""}
+        ${markButton}
+      </div>`;
+  }).join("")||"Ainda não existem serviços registados.";
 
-    <h3>Histórico de serviços</h3>
-`;
+  html+='</div>';
 
-html+=(jobs||[]).map(j=>{
-  const paid=Boolean(j.commission_paid);
+  /* HISTÓRICO DE OPERAÇÕES — APENAS ADMINISTRADORES */
 
-  const paidDate=j.commission_paid_at
-    ?new Date(j.commission_paid_at).toLocaleString("pt-PT")
-    :"";
+  const {data:auditLogs,error:auditError}=await sb
+    .from("audit_logs")
+    .select("id,actor_id,action,table_name,record_id,details,created_at")
+    .order("created_at",{ascending:false})
+    .limit(100);
 
-  const markButton=
-    j.status==="completed" &&
-    j.commission_eur!=null &&
-    !paid
-      ?`
-        <button class="btn success"
-          onclick="markCommissionPaid('${j.id}')">
-          Marcar comissão como recebida
-        </button>
-      `
-      :"";
+  const auditActionLabels={INSERT:"Criação",UPDATE:"Alteração",DELETE:"Eliminação"};
+  const auditTableLabels={
+    service_requests:"Pedidos",
+    professional_profiles:"Profissionais",
+    professional_interests:"Candidaturas",
+    service_jobs:"Serviços",
+    app_admins:"Administradores"
+  };
 
-  return `
-    <div class="item">
-      <b>Serviço ${j.id.slice(0,8)}</b>
+  html+=`
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <h3>Histórico de operações</h3>
+          <p class="muted">Últimas 100 operações registadas automaticamente na base de dados.</p>
+        </div>
+        <button type="button" class="btn secondary" onclick="renderAdmin()">Atualizar histórico</button>
+      </div>`;
 
-      <p><strong>Estado:</strong> ${esc(j.status)}</p>
+  if(auditError){
+    console.error("Erro ao carregar histórico:",auditError);
+    html+='<div class="msg err">Não foi possível carregar o histórico. Confirma a política de acesso da tabela audit_logs.</div>';
+  }else if(!auditLogs||auditLogs.length===0){
+    html+='<p class="muted">Ainda não existem operações registadas.</p>';
+  }else{
+    html+=auditLogs.map(log=>{
+      const d=log.details||{};
+      const when=log.created_at?new Date(log.created_at).toLocaleString("pt-PT"):"Data não disponível";
+      const detailParts=[
+        d.old_status?`Estado anterior: ${esc(d.old_status)}`:"",
+        d.new_status?`Novo estado: ${esc(d.new_status)}`:"",
+        d.category?`Categoria: ${esc(d.category)}`:"",
+        d.area?`Zona: ${esc(d.area)}`:"",
+        d.final_amount_eur!=null?`Valor final: ${esc(d.final_amount_eur)} €`:"",
+        d.commission_eur!=null?`Comissão: ${esc(d.commission_eur)} €`:"",
+        typeof d.commission_paid==="boolean"?`Comissão paga: ${d.commission_paid?"Sim":"Não"}`:""
+      ].filter(Boolean);
 
-      <p><strong>Valor final:</strong>
-        ${j.final_amount_eur==null
-          ?"Por definir"
-          :Number(j.final_amount_eur).toFixed(2)+" €"}
-      </p>
+      return `
+        <div class="item">
+          <b>${esc(auditActionLabels[log.action]||log.action)} · ${esc(auditTableLabels[log.table_name]||log.table_name)}</b>
+          <p><strong>Registo:</strong> ${esc(log.record_id||"Não identificado")}</p>
+          <p><strong>Responsável:</strong> ${log.actor_id?`Utilizador ${esc(log.actor_id.slice(0,8))}`:"Sistema ou utilizador já removido"}</p>
+          <p><strong>Data:</strong> ${esc(when)}</p>
+          <p>${detailParts.length?detailParts.join(" · "):"Sem detalhes adicionais"}</p>
+        </div>`;
+    }).join("");
+  }
 
-      <p><strong>Comissão 10%:</strong>
-        ${j.commission_eur==null
-          ?"Por calcular"
-          :Number(j.commission_eur).toFixed(2)+" €"}
-      </p>
-
-      <p><strong>Pagamento da comissão:</strong>
-        <span class="tag">${paid?"Recebida":"Pendente"}</span>
-      </p>
-
-      ${paid?`<p>Recebida em: ${esc(paidDate)}</p>`:""}
-
-      ${markButton}
-    </div>
-  `;
-}).join("")||"Ainda não existem serviços registados.";
-
-html+='</div>';
-
+  html+='</div>';
 
   /* REGISTO MANUAL DE SERVIÇO CONCLUÍDO */
 
@@ -923,39 +878,28 @@ html+='</div>';
     <div class="panel">
       <h3>Registar serviço concluído manualmente</h3>
       <p class="muted">Utiliza esta opção para registos que não tenham passado pelo acompanhamento de candidaturas.</p>
-
       <form id="jobForm" class="grid">
         <div class="field">
           <label>ID do pedido</label>
           <select id="jobRequest" required>
-            ${(rs||[]).map(r=>`
-              <option value="${r.id}">
-                ${esc(r.category)} — ${esc(r.area)} (${r.id.slice(0,8)})
-              </option>
-            `).join("")}
+            ${(rs||[]).map(r=>`<option value="${r.id}">${esc(r.category)} — ${esc(r.area)} (${r.id.slice(0,8)})</option>`).join("")}
           </select>
         </div>
-
         <div class="field">
           <label>Profissional</label>
           <select id="jobPro" required>
-            ${(ps||[]).filter(p=>p.status==="approved").map(p=>`
-              <option value="${p.user_id}">${esc(p.business_name)}</option>
-            `).join("")}
+            ${(ps||[]).filter(p=>p.status==="approved").map(p=>`<option value="${p.user_id}">${esc(p.business_name)}</option>`).join("")}
           </select>
         </div>
-
         <div class="field">
           <label>Valor final (€)</label>
           <input id="jobAmount" type="number" min="0.01" step=".01" required>
         </div>
-
         <div class="field full">
           <button class="btn">Guardar serviço e comissão</button>
         </div>
       </form>
-    </div>
-  `;
+    </div>`;
 
   $("adminData").innerHTML=html;
 
@@ -990,70 +934,44 @@ html+='</div>';
   });
 }
 
-/* MOSTRAR ESTADO E AÇÕES DE CADA SERVIÇO */
+/* ESTADO E AÇÕES DE CADA SERVIÇO */
 
 function renderServiceControls(job,serviceStates){
   let actions="";
 
   if(job.status==="selected"){
     actions=`
-      <button class="btn" onclick="updateServiceJob('${job.id}','contacted')">
-        Marcar contactos realizados
-      </button>
-      <button class="btn danger" onclick="updateServiceJob('${job.id}','cancelled')">
-        Cancelar serviço
-      </button>
-    `;
+      <button class="btn" onclick="updateServiceJob('${job.id}','contacted')">Marcar contactos realizados</button>
+      <button class="btn danger" onclick="updateServiceJob('${job.id}','cancelled')">Cancelar serviço</button>`;
   }else if(job.status==="contacted"){
     actions=`
-      <button class="btn" onclick="updateServiceJob('${job.id}','in_progress')">
-        Marcar serviço em andamento
-      </button>
-      <button class="btn danger" onclick="updateServiceJob('${job.id}','cancelled')">
-        Cancelar serviço
-      </button>
-    `;
+      <button class="btn" onclick="updateServiceJob('${job.id}','in_progress')">Marcar serviço em andamento</button>
+      <button class="btn danger" onclick="updateServiceJob('${job.id}','cancelled')">Cancelar serviço</button>`;
   }else if(job.status==="in_progress"){
     actions=`
-      <button class="btn success" onclick="updateServiceJob('${job.id}','completed')">
-        Concluir e calcular comissão
-      </button>
-      <button class="btn danger" onclick="updateServiceJob('${job.id}','disputed')">
-        Assinalar disputa
-      </button>
-      <button class="btn secondary" onclick="updateServiceJob('${job.id}','cancelled')">
-        Cancelar serviço
-      </button>
-    `;
+      <button class="btn success" onclick="updateServiceJob('${job.id}','completed')">Concluir e calcular comissão</button>
+      <button class="btn danger" onclick="updateServiceJob('${job.id}','disputed')">Assinalar disputa</button>
+      <button class="btn secondary" onclick="updateServiceJob('${job.id}','cancelled')">Cancelar serviço</button>`;
   }else if(job.status==="disputed"){
     actions=`
-      <button class="btn" onclick="updateServiceJob('${job.id}','in_progress')">
-        Retomar serviço
-      </button>
-      <button class="btn danger" onclick="updateServiceJob('${job.id}','cancelled')">
-        Cancelar serviço
-      </button>
-    `;
+      <button class="btn" onclick="updateServiceJob('${job.id}','in_progress')">Retomar serviço</button>
+      <button class="btn danger" onclick="updateServiceJob('${job.id}','cancelled')">Cancelar serviço</button>`;
   }
 
   return `
     <div class="notice">
-      <strong>Acompanhamento do serviço:</strong>
-      ${esc(serviceStates[job.status]||job.status)}
+      <strong>Acompanhamento do serviço:</strong> ${esc(serviceStates[job.status]||job.status)}
       <p>Valor final: ${job.final_amount_eur==null?"Por definir":Number(job.final_amount_eur).toFixed(2)+" €"}</p>
       <p>Comissão: ${job.commission_eur==null?"Por calcular":Number(job.commission_eur).toFixed(2)+" €"}</p>
       <div class="actions">${actions}</div>
-    </div>
-  `;
+    </div>`;
 }
 
 /* ACEITAR OU REJEITAR CANDIDATURA */
 
 async function adminSetInterest(id,status){
   if(!["accepted","rejected"].includes(status))return;
-
   const acao=status==="accepted"?"aceitar":"rejeitar";
-
   if(!confirm("Queres mesmo "+acao+" esta candidatura?"))return;
 
   const {error}=await sb.rpc("admin_update_interest",{
@@ -1071,7 +989,7 @@ async function adminSetInterest(id,status){
   await renderAdmin();
 }
 
-/* CRIAR ACOMPANHAMENTO A PARTIR DA CANDIDATURA ACEITE */
+/* CRIAR ACOMPANHAMENTO A PARTIR DA CANDIDATURA */
 
 async function startServiceFromInterest(interestId){
   if(!user)return;
@@ -1083,9 +1001,7 @@ async function startServiceFromInterest(interestId){
       .eq("user_id",user.id)
       .maybeSingle();
 
-    if(adminError||!admin){
-      throw Error("Sem permissões de administração.");
-    }
+    if(adminError||!admin)throw Error("Sem permissões de administração.");
 
     const {data:interest,error}=await sb
       .from("professional_interests")
@@ -1095,10 +1011,7 @@ async function startServiceFromInterest(interestId){
 
     if(error)throw error;
     if(!interest)throw Error("Candidatura não encontrada.");
-
-    if(interest.status!=="accepted"){
-      throw Error("Só podes iniciar um serviço com uma candidatura aceite.");
-    }
+    if(interest.status!=="accepted")throw Error("Só podes iniciar um serviço com uma candidatura aceite.");
 
     const {data:existing,error:checkError}=await sb
       .from("service_jobs")
@@ -1125,22 +1038,19 @@ async function startServiceFromInterest(interestId){
     if(requestError)throw requestError;
     if(!request)throw Error("Pedido não encontrado.");
 
-    const {error:insertError}=await sb
-      .from("service_jobs")
-      .insert({
-        request_id:interest.request_id,
-        client_id:request.client_id,
-        professional_id:interest.professional_id,
-        status:"selected",
-        final_amount_eur:null,
-        commission_eur:null
-      });
+    const {error:insertError}=await sb.from("service_jobs").insert({
+      request_id:interest.request_id,
+      client_id:request.client_id,
+      professional_id:interest.professional_id,
+      status:"selected",
+      final_amount_eur:null,
+      commission_eur:null
+    });
 
     if(insertError)throw insertError;
 
     alert("Acompanhamento do serviço iniciado com sucesso!");
     await renderAdmin();
-
   }catch(err){
     alert(err.message);
     console.error(err);
@@ -1159,30 +1069,20 @@ async function updateServiceJob(jobId,status){
   };
 
   if(!estados[status])return;
-
   let amount=null;
 
   if(status==="completed"){
     const resposta=prompt("Qual foi o valor final do serviço em euros?");
-
     if(resposta===null)return;
 
     amount=Number(String(resposta).replace(",","."));
-
     if(!Number.isFinite(amount)||amount<=0){
       alert("Introduz um valor válido superior a zero.");
       return;
     }
 
     const commission=Math.round((amount*0.10+Number.EPSILON)*100)/100;
-
-    if(!confirm(
-      "Confirmar conclusão do serviço?\n"+
-      "Valor final: "+amount.toFixed(2)+" €\n"+
-      "Comissão de 10%: "+commission.toFixed(2)+" €"
-    )){
-      return;
-    }
+    if(!confirm("Confirmar conclusão do serviço?\nValor final: "+amount.toFixed(2)+" €\nComissão de 10%: "+commission.toFixed(2)+" €"))return;
   }else{
     if(!confirm("Queres "+estados[status]+"?"))return;
   }
@@ -1196,10 +1096,7 @@ async function updateServiceJob(jobId,status){
 
     if(error)throw error;
 
-    alert(status==="completed"
-      ?"Serviço concluído e comissão registada!"
-      :"Estado do serviço atualizado com sucesso!");
-
+    alert(status==="completed"?"Serviço concluído e comissão registada!":"Estado do serviço atualizado com sucesso!");
     await renderAdmin();
   }catch(err){
     alert("Não foi possível atualizar o serviço: "+err.message);
@@ -1207,38 +1104,27 @@ async function updateServiceJob(jobId,status){
   }
 }
 
-/* ATUALIZAR PEDIDO */
+/* MARCAR COMISSÃO COMO PAGA */
 
 async function markCommissionPaid(jobId){
-  if(!confirm(
-    "Confirmas que recebeste efetivamente esta comissão por transferência ou outro meio de pagamento?"
-  )){
-    return;
-  }
+  if(!confirm("Confirmas que recebeste efetivamente esta comissão por transferência ou outro meio de pagamento?"))return;
 
   try{
-    const {error}=await sb.rpc("admin_mark_commission_paid",{
-      p_job_id:jobId
-    });
-
+    const {error}=await sb.rpc("admin_mark_commission_paid",{p_job_id:jobId});
     if(error)throw error;
 
     alert("Comissão marcada como recebida com sucesso!");
-
     await renderAdmin();
-
   }catch(err){
     alert("Não foi possível registar o pagamento: "+err.message);
     console.error(err);
   }
 }
 
-async function updateRequest(id,status){
-  let {error}=await sb
-    .from("service_requests")
-    .update({status})
-    .eq("id",id);
+/* ATUALIZAR PEDIDO */
 
+async function updateRequest(id,status){
+  let {error}=await sb.from("service_requests").update({status}).eq("id",id);
   if(error)alert(error.message);
   else renderAdmin();
 }
@@ -1246,11 +1132,7 @@ async function updateRequest(id,status){
 /* APROVAR PROFISSIONAL */
 
 async function approvePro(id){
-  let {error}=await sb
-    .from("professional_profiles")
-    .update({status:"approved"})
-    .eq("id",id);
-
+  let {error}=await sb.from("professional_profiles").update({status:"approved"}).eq("id",id);
   if(error)alert(error.message);
   else renderAdmin();
 }
@@ -1270,34 +1152,23 @@ function esc(v){
 /* LIGAÇÃO AO SUPABASE */
 
 if(SUPABASE_URL.startsWith("https://")&&SUPABASE_ANON_KEY.length>20){
-
-  sb=window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY
-  );
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 
   sb.auth.onAuthStateChange((event)=>{
-
     if(event==="PASSWORD_RECOVERY"){
       setTimeout(()=>handlePasswordRecovery(),0);
     }else{
       setTimeout(refresh,0);
     }
-
   });
 
   refresh();
-
 }else{
-
   authBox("clientAuth");
   authBox("proAuth");
-
   $("accountPanel").innerHTML="A base de dados ainda não foi configurada.";
   $("adminPanel").innerHTML="A base de dados ainda não foi configurada.";
-
 }
-
 </script>
 </body>
 </html>
